@@ -6,7 +6,7 @@ import { supabase, isSupabaseConfigured } from './supabaseClient';
 import {
   Utensils, Calendar, Plus, Search, Trash2, Eye, X, CheckCircle2,
   Database, Flame, Drumstick, Wheat, Droplet, Sparkles, Save, Copy, Tag,
-  Pencil, FileDown, Users, LogOut, ShieldCheck, Clock, Lock, Mail, UserPlus, LogIn
+  Pencil, FileDown, Users, LogOut, ShieldCheck, Clock, Lock, Mail, UserPlus, LogIn, ChevronLeft, ChevronRight
 } from 'lucide-react';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -69,6 +69,11 @@ const normalizeLoadedPlan = (rawPlan) => {
 
 const normalizeName = (str) => (str || '').trim().toLowerCase();
 
+const getTodayDayName = () => {
+  const jsDay = new Date().getDay(); // 0 = Domingo, 1 = Lunes, ... 6 = Sábado
+  return jsDay === 0 ? 'Domingo' : DIAS[jsDay - 1];
+};
+
 // Envío de notificación a rafaelalon@gmail.com vía EmailJS REST API
 const notifyAdminByEmail = async ({ userName, userEmail }) => {
   const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
@@ -119,6 +124,8 @@ export default function App() {
   const [dietName, setDietName] = useState('Dieta Semanal Principal');
   const [assignedUserId, setAssignedUserId] = useState('');
   const [plan, setPlan] = useState(createEmptyPlan());
+  const [viewMode, setViewMode] = useState('hoy'); // 'hoy' | 'semana'
+  const [selectedDay, setSelectedDay] = useState(getTodayDayName);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -1374,6 +1381,26 @@ export default function App() {
                           </div>
                         )}
 
+                        {/* Selector de Vista: Menú Hoy / Menú de toda la semana */}
+                        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                          <Calendar className="w-4 h-4 text-emerald-700" />
+                          <select
+                            value={viewMode}
+                            onChange={(e) => {
+                              const mode = e.target.value;
+                              setViewMode(mode);
+                              if (mode === 'hoy') {
+                                setSelectedDay(getTodayDayName());
+                              }
+                            }}
+                            className="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none"
+                            aria-label="Modo de visualización del menú"
+                          >
+                            <option value="hoy">Menú Hoy ({getTodayDayName()})</option>
+                            <option value="semana">Menú de toda la semana</option>
+                          </select>
+                        </div>
+
                         {/* Selector de Usuario Asignado (Solo Admin) */}
                         {isAdmin && (
                           <div className="flex items-center gap-1.5 bg-emerald-50/70 border border-emerald-200 rounded-xl px-2.5 py-1.5">
@@ -1460,15 +1487,77 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Cuadrícula de 7 días */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-4">
-                      {DIAS.map(dia => {
+                    {/* Navegación por días cuando se elige "Menú de toda la semana" */}
+                    {viewMode === 'semana' && (
+                      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const idx = DIAS.indexOf(selectedDay);
+                            setSelectedDay(DIAS[(idx - 1 + DIAS.length) % DIAS.length]);
+                          }}
+                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                        >
+                          <ChevronLeft className="w-4 h-4" /> Día anterior
+                        </button>
+
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          {DIAS.map(d => {
+                            const isToday = d === getTodayDayName();
+                            const isSelected = d === selectedDay;
+                            return (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => setSelectedDay(d)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1 ${
+                                  isSelected
+                                    ? 'bg-emerald-600 text-white shadow-sm'
+                                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+                                }`}
+                              >
+                                {d}
+                                {isToday && (
+                                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                                    isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'
+                                  }`}>
+                                    Hoy
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const idx = DIAS.indexOf(selectedDay);
+                            setSelectedDay(DIAS[(idx + 1) % DIAS.length]);
+                          }}
+                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                        >
+                          Día siguiente <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Vista del día seleccionado (Hoy o día navegado de la semana) */}
+                    <div className="max-w-3xl mx-auto">
+                      {[viewMode === 'hoy' ? getTodayDayName() : selectedDay].map(dia => {
                         const tot = dailyTotals[dia];
                         return (
                           <div key={dia} className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-                            <div className="bg-slate-800 text-white px-3.5 py-2.5 flex items-center justify-between">
-                              <span className="font-bold text-sm">{dia}</span>
-                              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
+                            <div className="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-base">{dia}</span>
+                                {dia === getTodayDayName() && (
+                                  <span className="text-[11px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-semibold">
+                                    Hoy
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-semibold">
                                 {Math.round(tot.kcal)} kcal
                               </span>
                             </div>
