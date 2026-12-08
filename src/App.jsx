@@ -1397,7 +1397,8 @@ export default function App() {
                             aria-label="Modo de visualización del menú"
                           >
                             <option value="hoy">Menú Hoy ({getTodayDayName()})</option>
-                            <option value="semana">Menú de toda la semana</option>
+                            <option value="semana">Menú de toda la semana (por días)</option>
+                            <option value="completa">Ver menú semana completa</option>
                           </select>
                         </div>
 
@@ -1542,22 +1543,22 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Vista del día seleccionado (Hoy o día navegado de la semana) */}
-                    <div className="max-w-3xl mx-auto">
-                      {[viewMode === 'hoy' ? getTodayDayName() : selectedDay].map(dia => {
+                    {/* Vista del día seleccionado o cuadrícula de los 7 días */}
+                    <div className={viewMode === 'completa' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-4' : 'max-w-3xl mx-auto'}>
+                      {(viewMode === 'completa' ? DIAS : [viewMode === 'hoy' ? getTodayDayName() : selectedDay]).map(dia => {
                         const tot = dailyTotals[dia];
                         return (
                           <div key={dia} className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-                            <div className="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-base">{dia}</span>
+                            <div className={`bg-slate-800 text-white flex items-center justify-between ${viewMode === 'completa' ? 'px-3.5 py-2.5' : 'px-4 py-3'}`}>
+                              <div className="flex items-center gap-1.5">
+                                <span className={`font-bold ${viewMode === 'completa' ? 'text-sm' : 'text-base'}`}>{dia}</span>
                                 {dia === getTodayDayName() && (
-                                  <span className="text-[11px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-semibold">
+                                  <span className="text-[10px] bg-emerald-500 text-white px-1.5 py-0.5 rounded-full font-semibold">
                                     Hoy
                                   </span>
                                 )}
                               </div>
-                              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-semibold">
+                              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
                                 {Math.round(tot.kcal)} kcal
                               </span>
                             </div>
